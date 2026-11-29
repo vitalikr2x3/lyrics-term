@@ -44,10 +44,10 @@ cp subprojects/packagefiles/ckdl/meson.build subprojects/ckdl/meson.build
 
 %files
 %license LICENSE
-%doc README.md
+%doc README.md LICENSE
 %{_bindir}/lyrics-term
 %{_mandir}/man1/lyrics-term.1*
 
 %changelog
-* Sat Nov 22 2026 vitalikr2x3 <vitalikr2x3@users.noreply.github.com> - 3.1.17-1
+* Sun Nov 22 2026 vitalikr2x3 <vitalikr2x3@users.noreply.github.com> - 3.1.17-1
 - Release 3.1.17 (see CHANGELOG.md)
