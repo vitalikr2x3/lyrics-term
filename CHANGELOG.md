@@ -1,3 +1,18 @@
+## 3.1.17
+
+- install.sh: per-user build and install into ~/.local (add --spicy for the private build); prints the package command for your distribution when dependencies are missing.
+
+## 3.1.16
+
+- kitty: the new line slides up into place during the fade (`--slide N`, rows, default 3, 0 = off),
+  with a cubic ease-out, as in EchoType.
+
+## 3.1.15
+
+- kitty: `--letter-width N` (0.3..1.5, default 1.0) condenses the letters; 0.72 gives the EchoType look.
+- kitty: text is kept within 87% of the window width.
+- kitty: `--fade` uses a smoothstep ease from 65% opacity to full (was four linear steps).
+
 ## 3.1.14
 
 - `--backend spicy` (private builds only): lyrics only from Spicy Lyrics. The public build rejects it.

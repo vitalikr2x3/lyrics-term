@@ -53,6 +53,8 @@ struct Options {
     bool next_line = false;
     bool dim_paused = false;
     bool fade = false;
+    int slide = 3;              // kitty: rows the new line slides up from below during the fade (0 = off)
+    float letter_width = 1.0f;  // kitty: horizontal scale of the letters (0.72 condensed, like EchoType)
     bool headless = false;
     std::string backend = "auto";  // auto | local | lrclib
     std::string lyrics_dir;         // folder with .lrc files; default: ~/Lyrics  // draw nothing; only write the --export file (for Quickshell and bars)
@@ -81,6 +83,8 @@ Colors and layout:
       --rainbow              a different hue for every line
       --dim-paused           dim the text while paused
       --fade                 fade each new line in (kitty only)
+      --letter-width N       kitty: horizontal scale of the letters, 0.3..1.5 (default 1.0)
+      --slide N              kitty: rows the new line slides up during the fade (default 3, 0 = off)
       --headless             draw nothing; only write the --export file (for Quickshell and bars)
       --backend auto|local|lrclib
                              where lyrics come from: local folder, then cache and lrclib (auto, default),
@@ -165,6 +169,8 @@ Options parse_args(int argc, char** argv) {
         else if (a == "--next") o.next_line = true;
         else if (a == "--dim-paused") o.dim_paused = true;
         else if (a == "--fade") o.fade = true;
+        else if (a == "--letter-width") o.letter_width = std::stof(need());
+        else if (a == "--slide") o.slide = std::stoi(need());
         else if (a == "--headless") o.headless = true;
     else if (a == "--config") (void)need();  // handled before parsing, see config::merged_args
     else if (a == "--no-config") {}
@@ -286,6 +292,7 @@ int main(int argc, char** argv) {
     merged_argv.push_back(nullptr);
     Options o = parse_args(static_cast<int>(merged.size()), merged_argv.data());
         util::g_vpos = std::clamp(o.vpos, 0, 100);
+        kitty::g_letter_width = std::clamp(o.letter_width, 0.3f, 1.5f);
         block::set_scale(o.scale);
 #ifndef LT_SPICY
         if (o.backend == "spicy") {
@@ -567,11 +574,16 @@ int main(int argc, char** argv) {
                     write_export(o.export_path, text);
 
                     if (o.fade && use_kitty) {
-                        // Four frames of increasing opacity: a short fade-in of the new line
-                        for (float f : {0.25f, 0.5f, 0.75f, 1.0f}) {
-                            draw(header, text, note, prev, next, line_rgb, f * base_opacity);
-                            std::this_thread::sleep_for(std::chrono::milliseconds(60));
+                        // Smoothstep fade-in: starts at 65% and eases up to full opacity (as in EchoType)
+                        for (int i = 1; i <= 6; ++i) {
+                            const float t = i / 6.0f;
+                            const float ease = t * t * (3 - 2 * t);
+                            // Slide: cubic ease-out, the line starts o.slide rows lower and arrives in place
+                            kitty::g_slide = static_cast<int>(o.slide * (1 - t) * (1 - t) * (1 - t) + 0.5f);
+                            draw(header, text, note, prev, next, line_rgb, (0.65f + 0.35f * ease) * base_opacity);
+                            std::this_thread::sleep_for(std::chrono::milliseconds(40));
                         }
+                        kitty::g_slide = 0;
                     } else {
                         draw(header, text, note, prev, next, line_rgb, base_opacity);
                     }

@@ -20,6 +20,11 @@ struct Image {
     std::vector<uint8_t> rgba;  // RGBA, straight (not premultiplied) alpha
 };
 
+// Horizontal scale of the glyphs: 1.0 normal, 0.72 condensed (like EchoType). Set by --letter-width
+inline float g_letter_width = 1.0f;
+// Vertical slide of the new line, in rows (set by main during the fade-in; 0 otherwise)
+inline int g_slide = 0;
+
 class Renderer {
 public:
     Renderer(const std::string& font_path, int size, int spacing, bool glow)
@@ -64,7 +69,7 @@ public:
                 const FT_Bitmap& bm = g->bitmap;
                 for (unsigned r = 0; r < bm.rows; ++r) {
                     for (unsigned k = 0; k < bm.width; ++k) {
-                        int x = pen + g->bitmap_left + static_cast<int>(k);
+                        int x = pen + static_cast<int>((g->bitmap_left + static_cast<int>(k)) * g_letter_width);
                         int y = base - g->bitmap_top + static_cast<int>(r);
                         if (x < 0 || y < 0 || x >= w || y >= h) continue;
                         uint8_t a = bm.buffer[r * static_cast<unsigned>(bm.pitch) + k];
@@ -72,7 +77,7 @@ public:
                         dst = std::max(dst, a);
                     }
                 }
-                pen += static_cast<int>(g->advance.x / 64) + spacing_;
+                pen += static_cast<int>(g->advance.x / 64 * g_letter_width) + spacing_;
             }
         }
 
@@ -109,7 +114,7 @@ private:
 
     int advance(char32_t c) {
         if (FT_Load_Char(face_, c, FT_LOAD_DEFAULT) != 0) return 0;
-        return static_cast<int>(face_->glyph->advance.x / 64);
+        return static_cast<int>(face_->glyph->advance.x / 64 * g_letter_width);
     }
 
     int measure(const std::u32string& s) {
@@ -226,13 +231,14 @@ inline void draw(Renderer& r, const std::string& text, const std::string& header
     util::TermSize t = util::term_size();
 
     Image img;
-    if (!text.empty()) img = r.render(text, t.cols * t.cell_w, rgb, opacity);
+    // Keep the text within 87% of the window width, as EchoType does
+    if (!text.empty()) img = r.render(text, static_cast<int>(t.cols * t.cell_w * 0.87), rgb, opacity);
     int img_rows = img.w ? (img.h + t.cell_h - 1) / t.cell_h : 0;
     int img_cols = img.w ? (img.w + t.cell_w - 1) / t.cell_w : 0;
 
     int height = (header.empty() ? 0 : 2) + (prev.empty() ? 0 : 2) + img_rows + (note.empty() ? 0 : 1) +
                  (next.empty() ? 0 : 2);
-    int top = util::top_row(t.rows, height);
+    int top = util::top_row(t.rows, height) + g_slide;
 
     auto at = [](int row, int col) {
         return "\033[" + std::to_string(row + 1) + ";" + std::to_string(col + 1) + "H";

@@ -1,5 +1,5 @@
 project('lyrics-term', ['c', 'cpp'],
-  version : '3.1.14',
+  version : '3.1.17',
   default_options : [
     'cpp_std=c++17',
     'warning_level=3',

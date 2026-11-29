@@ -1,43 +1,32 @@
 # Maintainer: vitalikr2x3 <vitalikr2x3@users.noreply.github.com>
 pkgname=lyrics-term
-pkgver=3.1.14
+pkgver=3.1.17
 pkgrel=1
-pkgdesc='Terminal synced lyrics for MPRIS players (Linux) and the Windows media session'
+pkgdesc='Terminal synced lyrics for any MPRIS-compatible music player'
 arch=('x86_64')
 url="https://github.com/vitalikr2x3/lyrics-term"
 license=('MIT')
+options=('!debug')
 depends=('dbus' 'curl' 'freetype2' 'nlohmann-json')
-makedepends=('meson' 'ninja' 'pkgconf' 'git')
+makedepends=('meson' 'ninja' 'pkgconf')
 optdepends=(
-  'kitty: graphical renderer (--renderer kitty) and palette colors (--from-kitty)'
+  'kitty: graphical renderer (--renderer kitty)'
   'noto-fonts: default font for the kitty renderer'
   'ttf-dejavu: fallback font for the kitty renderer'
+  'mpv-mpris: MPRIS support for mpv'
 )
-options=('!debug')
-source=(
-  "$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
-  "ckdl-main.tar.gz::https://github.com/tjol/ckdl/archive/refs/heads/main.tar.gz"
-)
-sha256sums=('fddadec3a04def9a5cf712c9193fb4ea3deae0d12af6525b88b71b930a55ebef'
-            '646edfd76a29155c435743d753c5e488f3b7a7a701232d5619c8953b4b901bcc')
-
-prepare() {
-  # ckdl is supplied as a source file: the build has no network access, so Meson cannot fetch it.
-  # The Meson build file for ckdl ships with the project (subprojects/packagefiles/ckdl)
-  cd "$pkgname-$pkgver"
-  rm -rf subprojects/ckdl
-  mv "$srcdir/ckdl-main" subprojects/ckdl
-  cp subprojects/packagefiles/ckdl/meson.build subprojects/ckdl/meson.build
-}
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')  # run updpkgsums once the v2.0.0 tag exists
 
 build() {
-  cd "$pkgname-$pkgver"
-  arch-meson build --buildtype=release
+  arch-meson "$pkgname-$pkgver" build
   meson compile -C build
 }
 
+check() {
+  meson test -C build --print-errorlogs
+}
+
 package() {
-  cd "$pkgname-$pkgver"
   meson install -C build --destdir "$pkgdir"
-  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
