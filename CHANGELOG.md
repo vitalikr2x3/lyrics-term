@@ -1,3 +1,15 @@
+## 4.0.0
+
+- First major release. Packaging: `packaging/nix/package.nix` for Nixpkgs (ckdl is fetched as a source, so the build needs no network).
+- Everything from 3.1.x: kitty renderer with `--letter-width`, smoothstep `--fade` and `--slide`; 8x8 glyphs from a TrueType font (`--glyphs 8x8`, `--glyph-size`, `--font`); `--icon`; `install.sh` for a per-user install; Fedora COPR spec.
+- `-c` / `--color` takes precedence over `from-kitty` in config.kdl.
+- No command-line changes compared with 3.1.18.
+
+## 3.1.18
+
+- `-c` / `--color` now wins over a `from-kitty` value from config.kdl (the example config had
+  `from-kitty "color2"`, which made every color give "unknown color, using cyan").
+
 ## 3.1.17
 
 - install.sh: per-user build and install into ~/.local (add --spicy for the private build); prints the package command for your distribution when dependencies are missing.

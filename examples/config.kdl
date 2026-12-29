@@ -17,7 +17,7 @@ display {
 
 kitty {
     style "soft"
-    from-kitty "color2"
+    // from-kitty "color2"
     fade #true
     font-size 56
 }

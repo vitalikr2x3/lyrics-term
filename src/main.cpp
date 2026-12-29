@@ -37,6 +37,7 @@ namespace {
 
 struct Options {
     std::string color = "cyan";
+    bool color_set = false;     // -c / --color given on the command line or in config
     std::string from_kitty;
     std::string player;
     bool list_players = false;
@@ -146,7 +147,10 @@ Options parse_args(int argc, char** argv) {
             return argv[++i];
         };
 
-        if (a == "-c" || a == "--color") o.color = need();
+        if (a == "-c" || a == "--color") {
+            o.color = need();
+            o.color_set = true;
+        }
         else if (a == "--from-kitty") o.from_kitty = need();
         else if (a == "--player") o.player = util::lower(need());
         else if (a == "--list-players") o.list_players = true;
@@ -334,7 +338,9 @@ int main(int argc, char** argv) {
         util::Palette palette;
         if (use_kitty || !o.from_kitty.empty()) palette = util::kitty_palette();
 
-        auto parsed = util::resolve_color(o.from_kitty.empty() ? o.color : o.from_kitty, palette);
+        // An explicit color wins over the kitty palette name from the config example
+        const std::string& color_src = (o.color_set || o.from_kitty.empty()) ? o.color : o.from_kitty;
+        auto parsed = util::resolve_color(color_src, palette);
         if (!parsed) {
             std::cerr << "unknown color, using cyan\n";
             parsed = util::Rgb{0, 205, 205};
