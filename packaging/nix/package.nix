@@ -27,7 +27,7 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "vitalikr2x3";
     repo = "lyrics-term";
     tag = "v${finalAttrs.version}";
-    hash = lib.fakeHash;
+    hash = "sha256-x7Kai8IEy76B1KLBzfNBlALkqonynrQLLIRBUvf9UN8=";
   };
 
   postPatch = ''
